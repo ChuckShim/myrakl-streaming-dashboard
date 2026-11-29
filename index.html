@@ -1,7 +1,13 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MY:RAKL Streaming Trends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,440;9..144,560;9..144,650&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 
 <style>
   :root{
@@ -11,409 +17,239 @@
     --text: #1C1B18;
     --text-muted: #6E6A61;
     --border: #DFDACD;
-    --accent: #0E7A72;
-    --accent-soft: #E4F1EE;
+    --grid: #ECE8DE;
+    --accent: #0E7A72;          /* single-series mark + "up" */
+    --accent-soft: rgba(14,122,114,0.28);
+    --accent-line: #0A4F4A;     /* 7-day average line over the bars */
+    --on-accent: #FFFFFF;
     --negative: #B3492F;
-
-    --s1: hsl(175 48% 34%);
-    --s2: hsl(207 46% 42%);
-    --s3: hsl(250 34% 50%);
-    --s4: hsl(320 40% 46%);
-    --s5: hsl(18 60% 46%);
-    --s6: hsl(45 62% 40%);
-    --s7: hsl(96 32% 36%);
-    --s8: hsl(350 50% 42%);
-    --s9: hsl(135 38% 36%);
-    --s10: hsl(228 42% 48%);
-    --s11: hsl(285 36% 48%);
-    --s12: hsl(70 46% 36%);
+    /* categorical slots (validated reference order) for the launch chart */
+    --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --c4: #eda100;
 
     --font-display: 'Fraunces', 'Noto Serif KR', serif;
     --font-body: 'IBM Plex Sans KR', 'IBM Plex Sans', -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
   }
-
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
-      --bg: #14161A;
-      --surface: #1C1F25;
-      --surface-2: #20242B;
-      --text: #ECEAE3;
-      --text-muted: #9B978D;
-      --border: #33373F;
-      --accent: #4FD9C4;
-      --accent-soft: #1D3532;
+      --bg: #14161A; --surface: #1C1F25; --surface-2: #20242B;
+      --text: #ECEAE3; --text-muted: #9B978D; --border: #33373F; --grid: #2A2E35;
+      --accent: #3FBFAE; --accent-soft: rgba(63,191,174,0.30); --accent-line: #A7EDE2; --on-accent: #0E1A19;
       --negative: #E38268;
-
-      --s1: hsl(175 55% 58%);
-      --s2: hsl(207 60% 66%);
-      --s3: hsl(250 55% 74%);
-      --s4: hsl(320 55% 70%);
-      --s5: hsl(20 70% 66%);
-      --s6: hsl(45 70% 62%);
-      --s7: hsl(96 40% 60%);
-      --s8: hsl(350 62% 66%);
-      --s9: hsl(135 45% 60%);
-      --s10: hsl(228 55% 70%);
-      --s11: hsl(285 50% 72%);
-      --s12: hsl(70 55% 58%);
+      --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500;
     }
   }
-
   :root[data-theme="dark"]{
-    --bg: #14161A;
-    --surface: #1C1F25;
-    --surface-2: #20242B;
-    --text: #ECEAE3;
-    --text-muted: #9B978D;
-    --border: #33373F;
-    --accent: #4FD9C4;
-    --accent-soft: #1D3532;
+    --bg: #14161A; --surface: #1C1F25; --surface-2: #20242B;
+    --text: #ECEAE3; --text-muted: #9B978D; --border: #33373F; --grid: #2A2E35;
+    --accent: #3FBFAE; --accent-soft: rgba(63,191,174,0.30); --accent-line: #A7EDE2; --on-accent: #0E1A19;
     --negative: #E38268;
-
-    --s1: hsl(175 55% 58%);
-    --s2: hsl(207 60% 66%);
-    --s3: hsl(250 55% 74%);
-    --s4: hsl(320 55% 70%);
-    --s5: hsl(20 70% 66%);
-    --s6: hsl(45 70% 62%);
-    --s7: hsl(96 40% 60%);
-    --s8: hsl(350 62% 66%);
-    --s9: hsl(135 45% 60%);
-    --s10: hsl(228 55% 70%);
-    --s11: hsl(285 50% 72%);
-    --s12: hsl(70 55% 58%);
+    --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500;
   }
 
   *{ box-sizing: border-box; }
   html{ color-scheme: light dark; }
+  body{ background: var(--bg); color: var(--text); font-family: var(--font-body); margin: 0; -webkit-text-size-adjust: 100%; }
 
-  body{
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-body);
-    margin: 0;
-  }
+  .page{ max-width: 1080px; margin: 0 auto; padding: 3rem 1.5rem 4rem; display: flex; flex-direction: column; gap: 2.2rem; }
 
-  .page{
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 3.5rem 1.5rem 5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 3rem;
-  }
-
-  .hero{
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-
-  .eyebrow{
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
-
-  h1{
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: 560;
-    font-size: clamp(2.1rem, 5vw, 3rem);
-    text-wrap: balance;
-    letter-spacing: -0.01em;
-  }
-
-  .meta{
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-  }
+  .hero{ display: flex; flex-direction: column; gap: 0.5rem; }
+  .eyebrow{ margin: 0; font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+  h1{ margin: 0; font-family: var(--font-display); font-weight: 560; font-size: clamp(2rem, 5vw, 2.8rem); letter-spacing: -0.01em; }
+  .meta{ margin: 0; color: var(--text-muted); font-size: 0.92rem; }
   .meta span{ font-family: var(--font-mono); }
 
-  .totals{
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .totals .cell{
-    background: var(--surface);
-    padding: 1.1rem 1.3rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-  }
-  .totals .label{
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    letter-spacing: 0.02em;
-  }
-  .totals .value{
-    font-family: var(--font-mono);
-    font-size: 1.5rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .totals .delta{
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--accent);
-  }
+  h2{ font-family: var(--font-display); font-weight: 560; font-size: 1.35rem; margin: 0; }
+  .hint{ margin: 0; font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
 
-  h2{
-    font-family: var(--font-display);
-    font-weight: 560;
-    font-size: 1.4rem;
-    margin: 0;
-    text-wrap: balance;
-  }
+  /* ---- KPI tiles ---- */
+  .kpis{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .kpi{ background: var(--surface); padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+  .kpi .label{ font-size: 0.8rem; color: var(--text-muted); }
+  .kpi .value{ font-family: var(--font-mono); font-size: 1.55rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .kpi .sub{ font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted); }
 
-  .cards{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 1rem;
-  }
+  .up{ color: var(--accent); }
+  .down{ color: var(--negative); }
+  .flat{ color: var(--text-muted); }
 
-  .card{
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 1.2rem 1.3rem 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.9rem;
-  }
+  /* ---- panels ---- */
+  .panel{ background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.3rem 1.4rem 1.2rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .panel-head{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.8rem 1rem; }
+  .panel-head .titles{ display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+  .controls{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-  .card-head{
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
+  .seg{ display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
+  .seg button{ appearance: none; border: 0; background: transparent; color: var(--text-muted); font: 500 0.82rem var(--font-body); padding: 0.42rem 0.75rem; border-radius: 7px; cursor: pointer; min-height: 34px; }
+  .seg button:hover{ color: var(--text); }
+  .seg button[aria-pressed="true"]{ background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .seg button:focus-visible, select:focus-visible, th button:focus-visible, tbody tr:focus-visible{ outline: 2px solid var(--accent); outline-offset: 1px; }
 
-  .card-head .name{
-    font-family: var(--font-display);
-    font-weight: 560;
-    font-size: 1.15rem;
-    text-wrap: balance;
-  }
-  .card-head .dot{
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 50%;
-    flex: none;
-    margin-top: 0.35rem;
-  }
+  select{ appearance: none; font: 500 0.95rem var(--font-body); color: var(--text); background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236E6A61'/%3E%3C/svg%3E") no-repeat right 0.7rem center; border: 1px solid var(--border); border-radius: 9px; padding: 0.45rem 2rem 0.45rem 0.75rem; min-height: 36px; max-width: 100%; }
 
-  .stat-row{
-    display: flex;
-    gap: 1.4rem;
-  }
-  .stat{
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-  }
-  .stat .label{
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    letter-spacing: 0.02em;
-  }
-  .stat .value{
-    font-family: var(--font-mono);
-    font-size: 1.15rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .stat .delta{
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-  }
-  .delta.pos{ color: var(--accent); }
-  .delta.neg{ color: var(--negative); }
-  .delta.flat{ color: var(--text-muted); }
+  .chart-box{ position: relative; width: 100%; height: 300px; }
+  .chart-box.tall{ height: 340px; }
+  .legend-row{ display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; font-size: 0.8rem; color: var(--text-muted); }
+  .legend-row .k{ display: inline-flex; align-items: center; gap: 0.4rem; }
+  .sw{ width: 12px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+  .sw.line{ height: 2px; border-radius: 1px; }
+  .sw.partial{ background: repeating-linear-gradient(135deg, var(--accent-soft) 0 3px, transparent 3px 6px); border: 1px solid var(--accent); }
 
-  .spark{
-    width: 100%;
-    height: 64px;
-    display: block;
-  }
-
-  .compare{
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 1.4rem 1.5rem 1.2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .compare-head{ display:flex; flex-direction:column; gap:0.3rem; }
-  .compare-head .hint{
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-  }
-
-  .chart-wrap{
-    width: 100%;
-    overflow-x: auto;
-  }
-  #compareChart{
-    width: 100%;
-    height: 340px;
-    display: block;
-    min-width: 480px;
-  }
-
-  .legend{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.9rem 1.3rem;
-  }
-  .legend-item{
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    font-family: var(--font-mono);
-  }
-  .legend-item .swatch{
-    width: 0.65rem;
-    height: 0.65rem;
-    border-radius: 2px;
-    flex: none;
-  }
-
-  .table-wrap{
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .table-scroll{
-    overflow-x: auto;
-    overflow-y: auto;
-    max-height: 480px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  table{
-    border-collapse: collapse;
-    width: 100%;
-    min-width: 640px;
-    font-size: 0.88rem;
-  }
-  thead th{
-    text-align: left;
-    font-weight: 500;
-    color: var(--text-muted);
-    font-size: 0.76rem;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    padding: 0.7rem 0.9rem;
-    background: var(--surface-2);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-  }
-  tbody td{
-    padding: 0.55rem 0.9rem;
-    border-bottom: 1px solid var(--border);
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  tbody td.name-cell{
-    font-family: var(--font-body);
-    white-space: normal;
-  }
+  /* ---- ranking table ---- */
+  .table-scroll{ overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; -webkit-overflow-scrolling: touch; }
+  table{ border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; font-size: 0.88rem; }
+  thead th{ text-align: right; font-weight: 500; color: var(--text-muted); font-size: 0.76rem; padding: 0; background: var(--surface-2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  thead th:first-child{ text-align: left; }
+  th button{ all: unset; display: block; width: 100%; box-sizing: border-box; padding: 0.65rem 0.8rem; cursor: pointer; }
+  th[aria-sort] button::after{ content: ' ↕'; opacity: 0.35; }
+  th[aria-sort="descending"] button::after{ content: ' ↓'; opacity: 1; }
+  th[aria-sort="ascending"] button::after{ content: ' ↑'; opacity: 1; }
+  tbody td{ padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; background: var(--surface); }
   tbody tr:last-child td{ border-bottom: none; }
-  .num{ text-align: right; }
-  tbody tr.group-start td{ border-top: 1px solid var(--border); }
+  tbody tr{ cursor: pointer; }
+  tbody tr:hover td{ background: var(--surface-2); }
+  tbody tr.selected td{ background: var(--surface-2); }
+  tbody tr.selected td:first-child{ box-shadow: inset 3px 0 0 var(--accent); }
+  td.name{ font-family: var(--font-body); text-align: left; white-space: normal; min-width: 9rem; font-weight: 500; }
+  td .rel{ display: block; font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); font-weight: 400; }
+  td.name .rel{ display: block; font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); font-weight: 400; }
+  .tag-new{ display: inline-block; margin-left: 0.35rem; font: 600 0.65rem var(--font-mono); letter-spacing: 0.04em; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 0.25rem; vertical-align: 1px; }
+  td.muted{ color: var(--text-muted); }
+  th:first-child, td.name{ position: sticky; left: 0; z-index: 1; }
+  canvas.spark{ width: 120px; height: 28px; display: block; margin-left: auto; }
 
-  .note{
-    border-top: 1px solid var(--border);
-    padding-top: 1.4rem;
-  }
-  .note p{
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    line-height: 1.6;
-    max-width: 62ch;
-  }
-  .note code{
-    font-family: var(--font-mono);
-    background: var(--surface-2);
-    padding: 0.1rem 0.35rem;
-    border-radius: 4px;
-    font-size: 0.82em;
-  }
+  /* ---- detail ---- */
+  .facts{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem 1rem; }
+  .fact{ display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+  .fact .label{ font-size: 0.75rem; color: var(--text-muted); }
+  .fact .value{ font-family: var(--font-mono); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 
+  /* ---- launch milestones ---- */
+  table.mini{ min-width: 560px; }
+
+  .note{ border-top: 1px solid var(--border); padding-top: 1.2rem; }
+  .note p{ margin: 0 0 0.4rem; color: var(--text-muted); font-size: 0.82rem; line-height: 1.6; max-width: 70ch; }
+  .fallback{ padding: 1rem; color: var(--negative); font-size: 0.9rem; }
+
+  @media (max-width: 760px){
+    .kpis{ grid-template-columns: 1fr 1fr; }
+    .facts{ grid-template-columns: 1fr 1fr; }
+  }
   @media (max-width: 560px){
-    .stat-row{ gap: 1rem; }
-    .totals{ grid-template-columns: 1fr; }
+    .page{ padding: 2rem 1rem 3rem; gap: 1.8rem; }
+    .panel{ padding: 1.1rem 1rem 1rem; }
+    .kpi{ padding: 0.85rem 0.9rem; }
+    .kpi .value{ font-size: 1.25rem; }
+    .chart-box{ height: 260px; }
+    .chart-box.tall{ height: 300px; }
+    .seg button{ padding: 0.42rem 0.6rem; }
   }
 </style>
-
+</head>
+<body>
 <div class="page">
 
   <header class="hero">
     <p class="eyebrow">MY:RAKL · Melon 스트리밍 트래킹</p>
     <h1>Streaming Trends</h1>
-    <p class="meta"><span id="songCount"></span> · <span id="dateRange"></span> · 매일 06:00 KST 자동 수집</p>
+    <p class="meta"><span id="songCount"></span> · 재생일 <span id="dateRange"></span> · 매일 06:00 KST 자동 수집</p>
   </header>
 
-  <section class="totals" id="totals"></section>
+  <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
 
-  <section style="display:flex; flex-direction:column; gap:1rem;">
-    <h2>곡별 추이</h2>
-    <div class="cards" id="cards"></div>
-  </section>
-
-  <section class="compare">
-    <div class="compare-head">
-      <h2>성장률 비교 <span style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-muted); font-weight: 400;">(첫날 = 100)</span></h2>
-      <p class="hint">누적 규모가 다른 곡들을 같은 기준선에서 비교합니다 — 값이 클수록 그 기간 동안 더 빠르게 늘었다는 뜻입니다.</p>
+  <!-- ② overall trend -->
+  <section class="panel" aria-labelledby="trendTitle">
+    <div class="panel-head">
+      <div class="titles">
+        <h2 id="trendTitle">전체 추이</h2>
+        <p class="hint" id="trendHint"></p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="집계 단위" id="trendPeriod">
+          <button type="button" data-v="day" aria-pressed="true">일간</button>
+          <button type="button" data-v="week" aria-pressed="false">주간</button>
+          <button type="button" data-v="month" aria-pressed="false">월간</button>
+        </div>
+        <div class="seg" role="group" aria-label="지표" id="trendMetric">
+          <button type="button" data-v="s" aria-pressed="true">재생</button>
+          <button type="button" data-v="u" aria-pressed="false">신규 리스너</button>
+        </div>
+      </div>
     </div>
-    <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
-    <div class="legend" id="legend"></div>
+    <div class="chart-box tall"><canvas id="trendChart" role="img" aria-label="전체 재생 추이 막대 그래프"></canvas></div>
+    <div class="legend-row" id="trendLegend"></div>
   </section>
 
-  <section class="table-wrap">
-    <h2>원본 데이터</h2>
-    <p class="hint" style="margin: -0.6rem 0 0; font-size: 0.85rem; color: var(--text-muted);">곡별로 최신 날짜가 위에 오도록 정렬했습니다.</p>
+  <!-- ③ ranking -->
+  <section class="panel" aria-labelledby="rankTitle">
+    <div class="panel-head">
+      <div class="titles">
+        <h2 id="rankTitle">곡별 현황</h2>
+        <p class="hint">열 제목을 누르면 정렬, 곡을 누르면 아래 상세가 바뀝니다. 최근 30일 그래프는 일별 재생 수입니다.</p>
+      </div>
+    </div>
     <div class="table-scroll">
-      <table id="dataTable">
-        <thead>
-          <tr>
-            <th>곡</th>
-            <th>날짜</th>
-            <th class="num">누적 스트리밍</th>
-            <th class="num">전일 대비</th>
-            <th class="num">누적 리스너</th>
-            <th class="num">전일 대비</th>
-          </tr>
-        </thead>
-        <tbody id="tableBody"></tbody>
+      <table id="rankTable">
+        <thead><tr id="rankHead"></tr></thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ④ song detail -->
+  <section class="panel" aria-labelledby="detailTitle" id="detailPanel">
+    <div class="panel-head">
+      <div class="titles">
+        <h2 id="detailTitle">곡 상세</h2>
+        <select id="songSelect" aria-label="곡 선택"></select>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="보기" id="detailPeriod">
+          <button type="button" data-v="day" aria-pressed="true">일간</button>
+          <button type="button" data-v="month" aria-pressed="false">월간</button>
+          <button type="button" data-v="cum" aria-pressed="false">누적</button>
+        </div>
+        <div class="seg" role="group" aria-label="지표" id="detailMetric">
+          <button type="button" data-v="s" aria-pressed="true">재생</button>
+          <button type="button" data-v="u" aria-pressed="false">리스너</button>
+        </div>
+      </div>
+    </div>
+    <div class="facts" id="facts"></div>
+    <div class="chart-box"><canvas id="detailChart" role="img" aria-label="선택한 곡의 추이 그래프"></canvas></div>
+    <div class="legend-row" id="detailLegend"></div>
+  </section>
+
+  <!-- ⑤ launch comparison -->
+  <section class="panel" aria-labelledby="launchTitle">
+    <div class="panel-head">
+      <div class="titles">
+        <h2 id="launchTitle">신곡 초반 비교</h2>
+        <p class="hint">발매일을 1일차로 맞춰 누적 재생을 비교합니다. 발매 후 7일 안에 집계를 시작한 곡만 표시합니다.</p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="기간" id="launchRange">
+          <button type="button" data-v="30" aria-pressed="true">30일</button>
+          <button type="button" data-v="60" aria-pressed="false">60일</button>
+          <button type="button" data-v="all" aria-pressed="false">전체</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-box"><canvas id="launchChart" role="img" aria-label="발매 후 일차별 누적 재생 비교 선 그래프"></canvas></div>
+    <div class="legend-row" id="launchLegend"></div>
+    <div class="table-scroll">
+      <table class="mini">
+        <thead><tr><th style="text-align:left;padding:0.65rem 0.8rem">곡</th><th style="padding:0.65rem 0.8rem">발매일</th><th style="padding:0.65rem 0.8rem">7일차</th><th style="padding:0.65rem 0.8rem">14일차</th><th style="padding:0.65rem 0.8rem">30일차</th><th style="padding:0.65rem 0.8rem">60일차</th><th style="padding:0.65rem 0.8rem">최신</th></tr></thead>
+        <tbody id="launchBody"></tbody>
       </table>
     </div>
   </section>
 
   <footer class="note">
-    <p>데이터는 Melon MCP <code>get_song_streaming_report</code>(public)로 매일 06:00 KST에 자동 수집되어 GitHub 레포에 기록됩니다.</p>
+    <p><b>재생일 기준</b> — 매일 06:00에 수집한 누적값에서 전날 수집값을 뺀 증가분을 "전날 하루 재생"으로 표시합니다. 예: 11/29 아침 수집분 → 11/28 재생.</p>
+    <p>신규 리스너는 누적 리스너(곡을 한 번이라도 들은 사람 수)의 하루 증가분입니다. 흐리게 빗금 친 막대는 데이터가 기간 전체를 채우지 못한 주·월입니다.</p>
+    <p>데이터: Melon <code>get_song_streaming_report</code> (public).</p>
   </footer>
-
 </div>
 
 <script>
@@ -422,6 +258,7 @@
     "id": "604067038",
     "name": "동상동몽",
     "color": "--s1",
+    "release_date": "2026-11-25",
     "days": [
       {
         "date": "2026-11-29",
@@ -434,6 +271,7 @@
     "id": "603413233",
     "name": "오색 낙원",
     "color": "--s2",
+    "release_date": "2026-10-15",
     "days": [
       {
         "date": "2026-10-18",
@@ -656,6 +494,7 @@
     "id": "603231254",
     "name": "구름보다 빠르게",
     "color": "--s3",
+    "release_date": "2026-09-30",
     "days": [
       {
         "date": "2026-10-18",
@@ -878,6 +717,7 @@
     "id": "602872003",
     "name": "서툰 항해일지",
     "color": "--s4",
+    "release_date": "2026-08-25",
     "days": [
       {
         "date": "2026-08-26",
@@ -1365,6 +1205,7 @@
     "id": "602872004",
     "name": "꿈의 선장 (완전체 VER.)",
     "color": "--s5",
+    "release_date": "2026-08-25",
     "days": [
       {
         "date": "2026-08-26",
@@ -1852,6 +1693,7 @@
     "id": "602624099",
     "name": "꿈의 선장",
     "color": "--s6",
+    "release_date": "2026-07-30",
     "days": [
       {
         "date": "2026-08-18",
@@ -2379,6 +2221,7 @@
     "id": "602376685",
     "name": "지나갈테니",
     "color": "--s7",
+    "release_date": "2026-06-29",
     "days": [
       {
         "date": "2026-08-18",
@@ -2906,6 +2749,7 @@
     "id": "602091009",
     "name": "6층",
     "color": "--s8",
+    "release_date": "2026-05-28",
     "days": [
       {
         "date": "2026-08-18",
@@ -3433,6 +3277,7 @@
     "id": "601791924",
     "name": "느려도 괜찮아",
     "color": "--s9",
+    "release_date": "2026-04-19",
     "days": [
       {
         "date": "2026-08-18",
@@ -3960,6 +3805,7 @@
     "id": "601604153",
     "name": "배달해줘",
     "color": "--s10",
+    "release_date": "2026-03-25",
     "days": [
       {
         "date": "2026-08-18",
@@ -4487,6 +4333,7 @@
     "id": "601396535",
     "name": "좋을때야",
     "color": "--s11",
+    "release_date": "2026-02-26",
     "days": [
       {
         "date": "2026-08-18",
@@ -5014,6 +4861,7 @@
     "id": "601033605",
     "name": "별들에게 물어봐",
     "color": "--s12",
+    "release_date": "2026-01-26",
     "days": [
       {
         "date": "2026-08-18",
@@ -5539,246 +5387,426 @@
   }
 ];
 
-  const fmt = n => n.toLocaleString('en-US');
-  const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // ---------- helpers ----------
+  const DAY = 864e5;
+  const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+  const diffDays = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY);
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const wd = iso => WD[new Date(iso + 'T00:00:00Z').getUTCDay()];
+  const md = iso => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
+  const fmt = n => Math.round(n).toLocaleString('ko-KR');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const pct = (cur, prev) => prev > 0 ? (cur - prev) / prev * 100 : null;
+  const pctHtml = p => {
+    if (p == null) return '<span class="flat">–</span>';
+    const r = Math.round(p);
+    if (r === 0) return '<span class="flat">– 0%</span>';
+    return r > 0 ? `<span class="up">▲ ${r}%</span>` : `<span class="down">▼ ${Math.abs(r)}%</span>`;
+  };
+  const mondayOf = iso => { const w = new Date(iso + 'T00:00:00Z').getUTCDay(); return addDays(iso, -((w + 6) % 7)); };
+  const daysInMonth = ym => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
 
-  function deltaEl(value, unit){
-    const cls = value > 0 ? 'pos' : (value < 0 ? 'neg' : 'flat');
-    const sign = value > 0 ? '▲' : (value < 0 ? '▼' : '–');
-    const span = document.createElement('span');
-    span.className = 'delta ' + cls;
-    span.textContent = value === 0 ? '– 변동 없음' : `${sign} ${fmt(Math.abs(value))}${unit || ''}`;
-    return span;
+  // ---------- model ----------
+  // Each CSV row is a cumulative snapshot taken ~06:00 KST. The increase
+  // between two snapshots is attributed to the PLAY date = snapshot date - 1.
+  const songs = RAW.map(s => {
+    const days = [...s.days].sort((a, b) => a.date < b.date ? -1 : 1);
+    const daily = [];
+    for (let i = 1; i < days.length; i++) {
+      daily.push({ date: addDays(days[i].date, -1), s: days[i].streaming - days[i - 1].streaming, u: days[i].user - days[i - 1].user });
+    }
+    const byDate = Object.fromEntries(daily.map(d => [d.date, d]));
+    const last = days[days.length - 1];
+    return { id: s.id, name: s.name, release: s.release_date || null, days, daily, byDate, cumS: last.streaming, cumU: last.user };
+  });
+
+  const playDates = [...new Set(songs.flatMap(s => s.daily.map(d => d.date)))].sort();
+  const hasData = playDates.length > 0;
+  const firstPlay = playDates[0], lastPlay = playDates[playDates.length - 1];
+  const totalOn = (date, k) => sum(songs.map(s => s.byDate[date] ? s.byDate[date][k] : 0));
+  const sumRange = (getter, from, to) => { let t = 0; for (let d = from; d <= to; d = addDays(d, 1)) t += getter(d); return t; };
+  const covered = (from, to) => from >= firstPlay && to <= lastPlay;
+
+  document.getElementById('songCount').textContent = `곡 ${songs.length}개`;
+  document.getElementById('dateRange').textContent = hasData ? `${firstPlay} → ${lastPlay}` : '집계 전';
+
+  // Bucket a song (or all songs) into day/week/month series for metric k.
+  function buckets(period, k, song) {
+    const get = d => song ? (song.byDate[d] ? song.byDate[d][k] : null) : totalOn(d, k);
+    const dates = song ? song.daily.map(d => d.date) : playDates;
+    if (!dates.length) return [];
+    const map = new Map();
+    for (const d of dates) {
+      const key = period === 'day' ? d : period === 'week' ? mondayOf(d) : d.slice(0, 7);
+      if (!map.has(key)) map.set(key, { key, total: 0, n: 0, bySong: {} });
+      const b = map.get(key);
+      const v = get(d) || 0;
+      b.total += v; b.n++;
+      if (!song) songs.forEach(s => { if (s.byDate[d]) b.bySong[s.name] = (b.bySong[s.name] || 0) + s.byDate[d][k]; });
+    }
+    return [...map.values()].map(b => {
+      const full = period === 'day' ? 1 : period === 'week' ? 7 : daysInMonth(b.key);
+      return { ...b, full, partial: b.n < full };
+    });
   }
 
-  // ---- date range + song count labels ----
-  const allDates = [...new Set(RAW.flatMap(s => s.days.map(d => d.date)))].sort();
-  document.getElementById('dateRange').textContent =
-    allDates.length > 1 ? `${allDates[0]} → ${allDates[allDates.length-1]}` : allDates[0];
-  document.getElementById('songCount').textContent = `곡 ${RAW.length}개`;
+  // ---------- KPI tiles ----------
+  (function renderKpis() {
+    const el = document.getElementById('kpis');
+    if (!hasData) { el.innerHTML = '<div class="kpi"><span class="label">데이터가 2일 이상 쌓이면 표시됩니다</span></div>'; return; }
+    const y = totalOn(lastPlay, 's'), yU = totalOn(lastPlay, 'u');
+    const wkAgo = addDays(lastPlay, -7);
+    const yPrev = wkAgo >= firstPlay ? totalOn(wkAgo, 's') : null;
 
-  // ---- totals strip ----
-  (function renderTotals(){
-    const latestDate = allDates[allDates.length-1];
-    const prevDate = allDates.length > 1 ? allDates[allDates.length-2] : null;
-    let sumStream = 0, sumUser = 0, dStream = 0, dUser = 0;
-    RAW.forEach(s => {
-      const last = s.days.find(d => d.date === latestDate);
-      const prev = prevDate ? s.days.find(d => d.date === prevDate) : null;
-      if (last) { sumStream += last.streaming; sumUser += last.user; }
-      if (last && prev) { dStream += last.streaming - prev.streaming; dUser += last.user - prev.user; }
-    });
-    const totals = document.getElementById('totals');
-    const cells = [
-      { label: '합계 누적 스트리밍', value: fmt(sumStream), delta: prevDate ? `▲ ${fmt(dStream)} (전일 대비)` : null },
-      { label: '합계 누적 리스너', value: fmt(sumUser), delta: prevDate ? `▲ ${fmt(dUser)} (전일 대비)` : null },
-      { label: '기준일', value: latestDate, delta: `${RAW.length}곡 트래킹 중` },
+    const s7 = sumRange(d => totalOn(d, 's'), addDays(lastPlay, -6), lastPlay);
+    const p7from = addDays(lastPlay, -13), p7to = addDays(lastPlay, -7);
+    const p7 = covered(p7from, p7to) ? sumRange(d => totalOn(d, 's'), p7from, p7to) : null;
+
+    const ym = lastPlay.slice(0, 7), dom = +lastPlay.slice(8, 10);
+    const mFrom = ym + '-01';
+    const mSum = sumRange(d => totalOn(d, 's'), mFrom < firstPlay ? firstPlay : mFrom, lastPlay);
+    const prevYm = addDays(mFrom, -1).slice(0, 7);
+    const pFrom = prevYm + '-01', pTo = prevYm + '-' + String(Math.min(dom, daysInMonth(prevYm))).padStart(2, '0');
+    const pSum = covered(pFrom, pTo) ? sumRange(d => totalOn(d, 's'), pFrom, pTo) : null;
+
+    const cumS = sum(songs.map(s => s.cumS)), cumU = sum(songs.map(s => s.cumU));
+    const tiles = [
+      { label: `${md(lastPlay)} (${wd(lastPlay)}) 하루 재생`, value: fmt(y), sub: `${pctHtml(pct(y, yPrev))} 지난주 ${wd(lastPlay)}요일 대비` },
+      { label: '최근 7일 하루 평균', value: fmt(s7 / 7), sub: `${pctHtml(p7 == null ? null : pct(s7, p7))} 직전 7일 대비` },
+      { label: `${+ym.slice(5)}월 재생 (${dom}일까지)`, value: fmt(mSum), sub: `${pctHtml(pSum == null ? null : pct(mSum, pSum))} ${+prevYm.slice(5)}월 같은 기간 대비` },
+      { label: '총 누적 재생', value: fmt(cumS), sub: `누적 리스너 ${fmt(cumU)}` },
     ];
-    cells.forEach(c => {
-      const div = document.createElement('div');
-      div.className = 'cell';
-      div.innerHTML = `<div class="label">${c.label}</div><div class="value">${c.value}</div>${c.delta ? `<div class="delta">${c.delta}</div>` : ''}`;
-      totals.appendChild(div);
-    });
+    el.innerHTML = tiles.map(t => `<div class="kpi"><span class="label">${t.label}</span><span class="value">${t.value}</span><span class="sub">${t.sub}</span></div>`).join('');
   })();
 
-  // ---- line chart renderer (generic, N points) ----
-  function renderLineChart(canvas, series, opts){
-    opts = opts || {};
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const w = rect.width || canvas.clientWidth || 300;
-    const h = rect.height || canvas.clientHeight || 64;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+  // ---------- chart plumbing ----------
+  const charts = {};
+  const chartOK = typeof Chart !== 'undefined';
+  if (chartOK) {
+    Chart.defaults.font.family = "'IBM Plex Mono', ui-monospace, monospace";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.animation = false;
+  }
+  function themeBits() {
+    return { text: css('--text'), muted: css('--text-muted'), grid: css('--grid'), border: css('--border'), surface: css('--surface'), accent: css('--accent'), soft: css('--accent-soft'), line: css('--accent-line') };
+  }
+  function partialPattern(t) {
+    const c = document.createElement('canvas'); c.width = c.height = 6;
+    const x = c.getContext('2d'); x.fillStyle = t.soft; x.fillRect(0, 0, 6, 6);
+    x.strokeStyle = t.accent; x.globalAlpha = 0.55; x.lineWidth = 1.2;
+    x.beginPath(); x.moveTo(0, 6); x.lineTo(6, 0); x.moveTo(-1, 1); x.lineTo(1, -1); x.moveTo(5, 7); x.lineTo(7, 5); x.stroke();
+    return x.createPattern(c, 'repeat');
+  }
+  function baseOptions(t, extra) {
+    return Object.assign({
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 6, right: 4 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: t.surface, titleColor: t.text, bodyColor: t.text, footerColor: t.muted,
+          borderColor: t.border, borderWidth: 1, padding: 10, boxPadding: 4, usePointStyle: true,
+          titleFont: { weight: '600' }, footerFont: { weight: '400' },
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, border: { color: t.border }, ticks: { color: t.muted, maxRotation: 0, autoSkip: true, autoSkipPadding: 14 } },
+        y: { beginAtZero: true, grid: { color: t.grid }, border: { display: false }, ticks: { color: t.muted, maxTicksLimit: 5, callback: v => fmt(v) } },
+      },
+    }, extra || {});
+  }
+  function mount(id, cfg) {
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart(document.getElementById(id), cfg);
+  }
+  function segment(groupId, onChange) {
+    const g = document.getElementById(groupId);
+    g.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      onChange(b.dataset.v);
+    });
+    return () => g.querySelector('[aria-pressed="true"]').dataset.v;
+  }
+  const rolling7 = vals => vals.map((_, i) => i < 6 ? null : sum(vals.slice(i - 6, i + 1)) / 7);
+  const bucketLabel = (period, b) => period === 'day' ? md(b.key) : period === 'week' ? `${md(b.key)}주` : `${+b.key.slice(5)}월`;
+  const bucketTitle = (period, b) => {
+    if (period === 'day') return `${b.key} (${wd(b.key)})`;
+    if (period === 'week') return `${md(b.key)} ~ ${md(addDays(b.key, 6))} 주${b.partial ? ` · ${b.n}일만 집계` : ''}`;
+    return `${b.key.slice(0, 4)}년 ${+b.key.slice(5)}월${b.partial ? ` · ${b.n}일만 집계` : ''}`;
+  };
 
-    const padL = opts.padL ?? 4, padR = opts.padR ?? 4, padT = opts.padT ?? 8, padB = opts.padB ?? (opts.showAxis ? 22 : 4);
-    const allPoints = series.flatMap(s => s.points);
-    if (!allPoints.length) return;
-    let minY = Math.min(...allPoints.map(p => p.y));
-    let maxY = Math.max(...allPoints.map(p => p.y));
-    if (minY === maxY) { minY -= 1; maxY += 1; }
-    const yPad = (maxY - minY) * 0.12;
-    minY -= yPad; maxY += yPad;
+  // ---------- ② overall trend ----------
+  const trendState = { period: 'day', metric: 's' };
+  function renderTrend() {
+    if (!chartOK || !hasData) return;
+    const t = themeBits(), { period, metric } = trendState;
+    const bs = buckets(period, metric);
+    const vals = bs.map(b => b.total);
+    const pat = partialPattern(t);
+    const datasets = [{
+      type: 'bar', label: metric === 's' ? '재생' : '신규 리스너', data: vals, order: 2,
+      backgroundColor: bs.map(b => b.partial ? pat : t.accent),
+      borderColor: bs.map(b => b.partial ? t.accent : 'transparent'), borderWidth: bs.map(b => b.partial ? 1 : 0),
+      borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom',
+      categoryPercentage: period === 'day' ? 0.92 : 0.8, barPercentage: period === 'day' ? 0.9 : 0.75, maxBarThickness: 56,
+    }];
+    if (period === 'day') datasets.push({ type: 'line', label: '7일 평균', data: rolling7(vals), order: 1, borderColor: t.line, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.3, spanGaps: false });
+    const unit = metric === 's' ? '회' : '명';
+    mount('trendChart', {
+      data: { labels: bs.map(b => bucketLabel(period, b)), datasets },
+      options: baseOptions(t, {
+        plugins: Object.assign(baseOptions(t).plugins, {
+          tooltip: Object.assign(baseOptions(t).plugins.tooltip, {
+            callbacks: {
+              title: items => bucketTitle(period, bs[items[0].dataIndex]),
+              label: c => c.dataset.type === 'line' ? (c.raw == null ? null : ` 7일 평균 ${fmt(c.raw)}${unit}`) : ` 합계 ${fmt(c.raw)}${unit}${period !== 'day' ? ` (하루 평균 ${fmt(c.raw / bs[c.dataIndex].n)})` : ''}`,
+              footer: items => {
+                const b = bs[items[0].dataIndex];
+                const top = Object.entries(b.bySong).sort((a, c) => c[1] - a[1]);
+                const lines = top.slice(0, 5).map(([n, v]) => `${n}  ${fmt(v)}`);
+                const rest = sum(top.slice(5).map(x => x[1]));
+                if (top.length > 5) lines.push(`그 외 ${top.length - 5}곡  ${fmt(rest)}`);
+                return lines;
+              },
+            },
+          }),
+        }),
+      }),
+    });
+    document.getElementById('trendHint').textContent =
+      period === 'day' ? '전체 곡 합계, 하루 단위. 선은 7일 평균이라 요일별 출렁임을 걸러서 흐름을 봅니다.'
+      : period === 'week' ? '전체 곡 합계, 월~일 한 주 단위.'
+      : '전체 곡 합계, 한 달 단위. 막대에 대면 하루 평균도 같이 보입니다.';
+    const leg = [`<span class="k"><span class="sw" style="background:${t.accent}"></span>${metric === 's' ? '재생' : '신규 리스너'}</span>`];
+    if (period === 'day') leg.push(`<span class="k"><span class="sw line" style="background:${t.line}"></span>7일 평균</span>`);
+    if (bs.some(b => b.partial)) leg.push(`<span class="k"><span class="sw partial"></span>일부 기간만 집계</span>`);
+    document.getElementById('trendLegend').innerHTML = leg.join('');
+  }
+  segment('trendPeriod', v => { trendState.period = v; renderTrend(); });
+  segment('trendMetric', v => { trendState.metric = v; renderTrend(); });
 
-    const xs = [...new Set(allPoints.map(p => p.x))];
-    const xPos = i => padL + (xs.length > 1 ? (i / (xs.length - 1)) * (w - padL - padR) : (w - padL - padR) / 2);
-    const yPos = v => padT + (1 - (v - minY) / (maxY - minY)) * (h - padT - padB);
-
-    if (opts.showGrid){
-      ctx.strokeStyle = cssVar('--border');
-      ctx.lineWidth = 1;
-      const gridLines = 4;
-      for (let i = 0; i <= gridLines; i++){
-        const y = padT + (i / gridLines) * (h - padT - padB);
-        ctx.beginPath();
-        ctx.moveTo(padL, Math.round(y) + 0.5);
-        ctx.lineTo(w - padR, Math.round(y) + 0.5);
-        ctx.stroke();
-      }
+  // ---------- ③ ranking table ----------
+  const monthKey = hasData ? lastPlay.slice(0, 7) : '';
+  const rows = songs.map(s => {
+    const d = s.byDate;
+    const yv = hasData && d[lastPlay] ? d[lastPlay].s : null;
+    const win = (from, to) => { let t = 0, n = 0; for (let x = from; x <= to; x = addDays(x, 1)) if (d[x]) { t += d[x].s; n++; } return { t, n }; };
+    const w7 = hasData ? win(addDays(lastPlay, -6), lastPlay) : { t: 0, n: 0 };
+    const p7 = hasData ? win(addDays(lastPlay, -13), addDays(lastPlay, -7)) : { t: 0, n: 0 };
+    // Cumulative plays through a play date: the snapshot taken the next
+    // morning, or 0 for any date before release (nothing could be played).
+    const snap = Object.fromEntries(s.days.map(x => [x.date, x.streaming]));
+    const cumThrough = pd => snap[addDays(pd, 1)] ?? (s.release && pd < s.release ? 0 : null);
+    let avg7 = w7.n ? w7.t / w7.n : null, avgDays = w7.n;
+    if (hasData && w7.n < 7) {
+      // Too few daily diffs (e.g. a just-released song with one snapshot):
+      // average from the 0 baseline at release instead.
+      const end = cumThrough(lastPlay), start = cumThrough(addDays(lastPlay, -7));
+      const n = s.release ? Math.min(7, diffDays(s.release, lastPlay) + 1) : 0;
+      if (end != null && start != null && n > 0) { avg7 = (end - start) / n; avgDays = n; }
     }
+    const wow = w7.n === 7 && p7.n === 7 ? pct(w7.t, p7.t) : null;
+    const mEnd = hasData ? cumThrough(lastPlay) : null, mStart = hasData ? cumThrough(addDays(monthKey + '-01', -1)) : null;
+    const month = mEnd != null && mStart != null ? mEnd - mStart
+      : s.daily.filter(x => x.date.startsWith(monthKey)).reduce((a, x) => a + x.s, 0);
+    const spark = hasData ? Array.from({ length: 30 }, (_, i) => { const x = addDays(lastPlay, i - 29); return d[x] ? d[x].s : null; }) : [];
+    const isNew = s.release && hasData && diffDays(s.release, lastPlay) < 30;
+    return { s, y: yv, avg7, avgDays, wow, month: (s.daily.length || mStart != null) ? month : null, cum: s.cumS, cumU: s.cumU, spark, isNew };
+  });
+  const cols = [
+    { key: 'name', label: '곡', get: r => r.s.name },
+    { key: 'y', label: hasData ? `${md(lastPlay)} 재생` : '어제', get: r => r.y },
+    { key: 'avg7', label: '7일 평균', get: r => r.avg7 },
+    { key: 'wow', label: '전주 대비', get: r => r.wow },
+    { key: 'month', label: hasData ? `${+monthKey.slice(5)}월 재생` : '이번 달', get: r => r.month },
+    { key: 'cum', label: '누적 재생', get: r => r.cum },
+    { key: 'cumU', label: '누적 리스너', get: r => r.cumU },
+    { key: 'spark', label: '최근 30일', get: null },
+  ];
+  let sortKey = 'avg7', sortDir = -1, selectedId = null;
+  function drawSpark(canvas, vals) {
+    const t = themeBits(), dpr = window.devicePixelRatio || 1;
+    const w = 120, h = 28; canvas.width = w * dpr; canvas.height = h * dpr;
+    const x = canvas.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+    const max = Math.max(1, ...vals.filter(v => v != null));
+    const bw = w / vals.length;
+    vals.forEach((v, i) => {
+      if (v == null) return;
+      const bh = Math.max(1, (v / max) * (h - 2));
+      x.fillStyle = i === vals.length - 1 ? t.line : t.accent;
+      x.fillRect(i * bw + 0.5, h - bh, Math.max(1, bw - 1.5), bh);
+    });
+  }
+  function renderTable() {
+    const head = document.getElementById('rankHead');
+    head.innerHTML = cols.map(c => c.get
+      ? `<th aria-sort="${c.key === sortKey ? (sortDir < 0 ? 'descending' : 'ascending') : 'none'}"><button type="button" data-k="${c.key}">${c.label}</button></th>`
+      : `<th><span style="display:block;padding:0.65rem 0.8rem">${c.label}</span></th>`).join('');
+    const col = cols.find(c => c.key === sortKey);
+    const sorted = [...rows].sort((a, b) => {
+      const va = col.get(a), vb = col.get(b);
+      if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+      return (typeof va === 'string' ? va.localeCompare(vb, 'ko') : va - vb) * sortDir;
+    });
+    const body = document.getElementById('rankBody');
+    body.innerHTML = sorted.map(r => {
+      const pending = r.y == null && r.avg7 == null;
+      return `<tr data-id="${esc(r.s.id)}" tabindex="0" class="${r.s.id === selectedId ? 'selected' : ''}">
+        <td class="name">${esc(r.s.name)}${r.isNew ? '<span class="tag-new">NEW</span>' : ''}${r.s.release ? `<span class="rel">${r.s.release} 발매</span>` : ''}</td>
+        <td class="${r.y == null ? 'muted' : ''}">${r.y == null ? (pending ? '집계 중' : '–') : fmt(r.y)}</td>
+        <td class="${r.avg7 == null ? 'muted' : ''}">${r.avg7 == null ? '–' : fmt(r.avg7)}${r.avg7 != null && r.avgDays < 7 ? `<span class="rel">발매 후 ${r.avgDays}일 평균</span>` : ''}</td>
+        <td>${pctHtml(r.wow)}</td>
+        <td class="${r.month == null ? 'muted' : ''}">${r.month == null ? '–' : fmt(r.month)}</td>
+        <td>${fmt(r.cum)}</td>
+        <td>${fmt(r.cumU)}</td>
+        <td><canvas class="spark" aria-hidden="true"></canvas></td>
+      </tr>`;
+    }).join('');
+    body.querySelectorAll('tr').forEach((tr, i) => drawSpark(tr.querySelector('canvas'), sorted[i].spark));
+  }
+  document.getElementById('rankHead').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    const k = b.dataset.k;
+    if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'name' ? 1 : -1; }
+    renderTable();
+  });
+  function pickRow(tr) {
+    if (!tr) return;
+    selectSong(tr.dataset.id);
+    if (window.matchMedia('(max-width: 760px)').matches || document.getElementById('detailPanel').getBoundingClientRect().top > window.innerHeight)
+      document.getElementById('detailPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.getElementById('rankBody').addEventListener('click', e => pickRow(e.target.closest('tr')));
+  document.getElementById('rankBody').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(e.target.closest('tr')); } });
 
-    series.forEach(s => {
-      const pts = s.points.map(p => ({ x: xPos(xs.indexOf(p.x)), y: yPos(p.y) }));
-      if (opts.fill){
-        const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
-        grad.addColorStop(0, s.color.replace(')', ' / 0.22)').replace('hsl', 'hsla'));
-        grad.addColorStop(1, s.color.replace(')', ' / 0)').replace('hsl', 'hsla'));
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, h - padB);
-        pts.forEach(p => ctx.lineTo(p.x, p.y));
-        ctx.lineTo(pts[pts.length-1].x, h - padB);
-        ctx.closePath();
-        ctx.fillStyle = grad;
-        ctx.fill();
-      }
-      ctx.beginPath();
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = opts.lineWidth || 2;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.stroke();
+  // ---------- ④ song detail ----------
+  const detailState = { period: 'day', metric: 's' };
+  const sel = document.getElementById('songSelect');
+  function selectSong(id) {
+    selectedId = id; sel.value = id;
+    document.querySelectorAll('#rankBody tr').forEach(tr => tr.classList.toggle('selected', tr.dataset.id === id));
+    renderDetail();
+  }
+  function renderDetail() {
+    const s = songs.find(x => x.id === selectedId); if (!s) return;
+    const { period, metric } = detailState, unit = metric === 's' ? '회' : '명';
+    const best = s.daily.reduce((a, d) => !a || d.s > a.s ? d : a, null);
+    const sinceRel = s.release && hasData ? diffDays(s.release, lastPlay) + 1 : null;
+    document.getElementById('facts').innerHTML = [
+      ['발매일', s.release ? `${s.release}${sinceRel ? ` · ${sinceRel}일차` : ''}` : '–'],
+      ['누적 재생', fmt(s.cumS)],
+      ['누적 리스너', fmt(s.cumU)],
+      ['최고 하루 재생', best ? `${fmt(best.s)} · ${md(best.date)}` : '–'],
+    ].map(([l, v]) => `<div class="fact"><span class="label">${l}</span><span class="value">${v}</span></div>`).join('');
 
-      // Once there are many points, drawing a dot on every one turns into
-      // noise — thin them out but always keep the first and last (the
-      // points people actually look for: start and current).
-      const dotStep = pts.length > 40 ? Math.ceil(pts.length / 40) : 1;
-      pts.forEach((p, i) => {
-        const isEdge = i === 0 || i === pts.length - 1;
-        if (!isEdge && i % dotStep !== 0) return;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, i === pts.length - 1 ? 3.4 : 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = s.color;
-        ctx.fill();
+    if (!chartOK) return;
+    const t = themeBits();
+    const leg = [];
+    if (period === 'cum') {
+      const pts = s.days.map(d => ({ x: addDays(d.date, -1), y: metric === 's' ? d.streaming : d.user }));
+      mount('detailChart', {
+        type: 'line',
+        data: { labels: pts.map(p => md(p.x)), datasets: [{ label: '누적', data: pts.map(p => p.y), borderColor: t.accent, backgroundColor: t.soft, fill: 'origin', borderWidth: 2, pointRadius: pts.length === 1 ? 4 : 0, pointHoverRadius: 4, tension: 0.2 }] },
+        options: baseOptions(t, {
+          scales: Object.assign(baseOptions(t).scales, { y: Object.assign(baseOptions(t).scales.y, { beginAtZero: false }) }),
+          plugins: Object.assign(baseOptions(t).plugins, { tooltip: Object.assign(baseOptions(t).plugins.tooltip, { callbacks: {
+            title: i => `${pts[i[0].dataIndex].x} (${wd(pts[i[0].dataIndex].x)}) 까지`, label: c => ` 누적 ${fmt(c.raw)}${unit}` } }) }),
+        }),
       });
-    });
+      leg.push(`<span class="k"><span class="sw" style="background:${t.accent}"></span>누적 ${metric === 's' ? '재생' : '리스너'}</span>`);
+    } else {
+      const bs = buckets(period, metric, s);
+      if (!bs.length) {
+        if (charts.detailChart) { charts.detailChart.destroy(); delete charts.detailChart; }
+        document.getElementById('detailLegend').innerHTML = '<span class="k">아직 하루치 증가분이 없습니다 — 내일 아침 수집 후 표시됩니다.</span>';
+        return;
+      }
+      const vals = bs.map(b => b.total), pat = partialPattern(t);
+      const datasets = [{ type: 'bar', label: '', data: vals, order: 2,
+        backgroundColor: bs.map(b => b.partial ? pat : t.accent), borderColor: bs.map(b => b.partial ? t.accent : 'transparent'), borderWidth: bs.map(b => b.partial ? 1 : 0),
+        borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom', categoryPercentage: 0.92, barPercentage: period === 'day' ? 0.9 : 0.7, maxBarThickness: 56 }];
+      if (period === 'day' && vals.length >= 7) datasets.push({ type: 'line', label: '7일 평균', data: rolling7(vals), order: 1, borderColor: t.line, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.3 });
+      mount('detailChart', {
+        data: { labels: bs.map(b => bucketLabel(period, b)), datasets },
+        options: baseOptions(t, { plugins: Object.assign(baseOptions(t).plugins, { tooltip: Object.assign(baseOptions(t).plugins.tooltip, { callbacks: {
+          title: i => bucketTitle(period, bs[i[0].dataIndex]),
+          label: c => c.dataset.type === 'line' ? (c.raw == null ? null : ` 7일 평균 ${fmt(c.raw)}${unit}`) : ` ${metric === 's' ? '재생' : '신규 리스너'} ${fmt(c.raw)}${unit}${period === 'month' ? ` (하루 평균 ${fmt(c.raw / bs[c.dataIndex].n)})` : ''}`,
+        } }) }) }),
+      });
+      leg.push(`<span class="k"><span class="sw" style="background:${t.accent}"></span>${period === 'day' ? '하루' : '월'} ${metric === 's' ? '재생' : '신규 리스너'}</span>`);
+      if (datasets.length > 1) leg.push(`<span class="k"><span class="sw line" style="background:${t.line}"></span>7일 평균</span>`);
+      if (bs.some(b => b.partial)) leg.push(`<span class="k"><span class="sw partial"></span>일부 기간만 집계</span>`);
+    }
+    document.getElementById('detailLegend').innerHTML = leg.join('');
+  }
+  sel.innerHTML = songs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  sel.addEventListener('change', () => selectSong(sel.value));
+  segment('detailPeriod', v => { detailState.period = v; renderDetail(); });
+  segment('detailMetric', v => { detailState.metric = v; renderDetail(); });
 
-    if (opts.showAxis){
-      ctx.fillStyle = cssVar('--text-muted');
-      ctx.font = '11px ' + cssVar('--font-mono');
-      ctx.textBaseline = 'top';
-      // Space labels so they don't collide as the date range grows — show
-      // only as many as comfortably fit, always including the first and
-      // last date.
-      const approxLabelWidth = 78;
-      const maxLabels = Math.max(2, Math.floor((w - padL - padR) / approxLabelWidth));
-      const labelStep = xs.length > maxLabels ? Math.ceil((xs.length - 1) / (maxLabels - 1)) : 1;
-      xs.forEach((x, i) => {
-        const isEdge = i === 0 || i === xs.length - 1;
-        if (!isEdge && i % labelStep !== 0) return;
-        const px = xPos(i);
-        ctx.textAlign = i === 0 ? 'left' : (i === xs.length - 1 ? 'right' : 'center');
-        ctx.fillText(x, px, h - padB + 6);
+  // ---------- ⑤ launch comparison ----------
+  // Snapshot on date D holds plays through D-1, i.e. through day (D - release)
+  // counting release day as day 1.
+  const SLOTS = ['--c1', '--c2', '--c3', '--c4'];
+  const launch = songs
+    .filter(s => s.release && s.days.length && diffDays(s.release, s.days[0].date) <= 7)
+    .sort((a, b) => a.release < b.release ? 1 : -1)
+    .slice(0, 4)
+    .map((s, i) => ({ s, slot: SLOTS[i], pts: s.days.map(d => ({ day: diffDays(s.release, d.date), y: d.streaming })).filter(p => p.day >= 1) }));
+  let launchRange = '30';
+  function renderLaunch() {
+    const legEl = document.getElementById('launchLegend');
+    const body = document.getElementById('launchBody');
+    if (!launch.length) { legEl.innerHTML = '<span class="k">발매 직후부터 집계된 곡이 아직 없습니다.</span>'; body.innerHTML = ''; return; }
+    const maxDay = Math.max(...launch.flatMap(l => l.pts.map(p => p.day)));
+    const xMax = launchRange === 'all' ? maxDay : Math.min(+launchRange, Math.max(maxDay, 7));
+    const t = themeBits();
+    if (chartOK) {
+      const labels = Array.from({ length: xMax }, (_, i) => i + 1);
+      mount('launchChart', {
+        type: 'line',
+        data: { labels, datasets: launch.map(l => {
+          const map = Object.fromEntries(l.pts.map(p => [p.day, p.y]));
+          const c = css(l.slot);
+          return { label: l.s.name, data: labels.map(d => map[d] ?? null), borderColor: c, backgroundColor: c, borderWidth: 2,
+            pointRadius: ctx => { const ds = ctx.dataset.data; const lastIdx = ds.reduce((a, v, i) => v != null ? i : a, -1); return ctx.dataIndex === lastIdx ? 4.5 : 0; },
+            pointBorderColor: t.surface, pointBorderWidth: 2, pointHoverRadius: 5, tension: 0.25, spanGaps: true };
+        }) },
+        options: baseOptions(t, {
+          scales: Object.assign(baseOptions(t).scales, { x: Object.assign(baseOptions(t).scales.x, { title: { display: true, text: '발매 후 일차', color: t.muted } }) }),
+          plugins: Object.assign(baseOptions(t).plugins, { tooltip: Object.assign(baseOptions(t).plugins.tooltip, {
+            itemSort: (a, b) => (b.raw ?? -1) - (a.raw ?? -1),
+            filter: i => i.raw != null,
+            callbacks: { title: i => `발매 ${i[0].label}일차`, label: c => ` ${c.dataset.label}  ${fmt(c.raw)}회` } }) }),
+        }),
       });
     }
+    legEl.innerHTML = launch.map(l => {
+      const last = l.pts[l.pts.length - 1];
+      return `<span class="k"><span class="sw line" style="background:var(${l.slot});height:3px"></span>${esc(l.s.name)} <span style="font-family:var(--font-mono)">· ${last ? `${last.day}일차 ${fmt(last.y)}` : '집계 전'}</span></span>`;
+    }).join('');
+    const at = (l, day) => { const p = l.pts.find(x => x.day === day); return p ? fmt(p.y) : '<span class="flat">–</span>'; };
+    body.innerHTML = launch.map(l => {
+      const last = l.pts[l.pts.length - 1];
+      return `<tr style="cursor:default"><td class="name"><span class="sw" style="background:var(${l.slot});margin-right:0.45rem"></span>${esc(l.s.name)}</td><td>${l.s.release}</td><td>${at(l, 7)}</td><td>${at(l, 14)}</td><td>${at(l, 30)}</td><td>${at(l, 60)}</td><td>${last ? `${fmt(last.y)} <span class="flat">(${last.day}일차)</span>` : '–'}</td></tr>`;
+    }).join('');
   }
+  segment('launchRange', v => { launchRange = v; renderLaunch(); });
 
-  // ---- song cards ----
-  const cardsEl = document.getElementById('cards');
-  const chartRefs = [];
-  RAW.forEach(song => {
-    const first = song.days[0], last = song.days[song.days.length - 1];
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <div class="card-head">
-        <span class="name">${song.name}</span>
-        <span class="dot" style="background: var(${song.color})"></span>
-      </div>
-      <div class="stat-row">
-        <div class="stat">
-          <span class="label">누적 스트리밍</span>
-          <span class="value">${fmt(last.streaming)}</span>
-        </div>
-        <div class="stat">
-          <span class="label">누적 리스너</span>
-          <span class="value">${fmt(last.user)}</span>
-        </div>
-      </div>
-      <canvas class="spark"></canvas>
-    `;
-    if (song.days.length > 1){
-      const row = card.querySelector('.stat-row');
-      row.children[0].appendChild(deltaEl(last.streaming - first.streaming));
-      row.children[1].appendChild(deltaEl(last.user - first.user));
-    }
-    cardsEl.appendChild(card);
-    const canvas = card.querySelector('canvas.spark');
-    chartRefs.push(() => renderLineChart(canvas, [{
-      color: cssVar(song.color),
-      points: song.days.map(d => ({ x: d.date, y: d.streaming }))
-    }], { fill: true, lineWidth: 2 }));
-  });
-
-  // ---- compare chart (indexed growth) ----
-  // A song needs at least 2 days of data to show a growth trend indexed to
-  // its own first day — with just 1 point it'd be a lone dot stranded on
-  // the shared timeline (all other songs' dates), which reads as a glitch
-  // rather than "not enough data yet". Hold those out until they qualify.
-  const compareCanvas = document.getElementById('compareChart');
-  const comparable = RAW.filter(song => song.days.length > 1);
-  const tooNew = RAW.filter(song => song.days.length <= 1);
-  function compareSeries(){
-    return comparable.map(song => {
-      const base = song.days[0].streaming;
-      return {
-        name: song.name,
-        color: cssVar(song.color),
-        points: song.days.map(d => ({ x: d.date, y: (d.streaming / base) * 100 }))
-      };
-    });
+  // ---------- boot ----------
+  function renderAll() {
+    if (!chartOK) document.querySelectorAll('.chart-box').forEach(b => b.innerHTML = '<p class="fallback">차트 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.</p>');
+    renderTrend(); renderTable(); renderDetail(); renderLaunch();
   }
-  chartRefs.push(() => renderLineChart(compareCanvas, compareSeries(), { showAxis: true, showGrid: true, lineWidth: 2.4 }));
-
-  // legend
-  const legend = document.getElementById('legend');
-  comparable.forEach(song => {
-    const item = document.createElement('span');
-    item.className = 'legend-item';
-    item.innerHTML = `<span class="swatch" style="background: var(${song.color})"></span>${song.name}`;
-    legend.appendChild(item);
-  });
-  if (tooNew.length){
-    const note = document.createElement('span');
-    note.className = 'legend-item';
-    note.style.color = 'var(--text-muted)';
-    note.textContent = `${tooNew.map(s => s.name).join(', ')} — 데이터 2일 이상 쌓이면 표시됩니다`;
-    legend.appendChild(note);
-  }
-
-  // ---- table (newest date first per song, so growing history doesn't bury today's row) ----
-  const tbody = document.getElementById('tableBody');
-  RAW.forEach(song => {
-    const rows = song.days.map((d, i) => {
-      const prev = i > 0 ? song.days[i-1] : null;
-      return { d, prev };
-    }).reverse();
-    rows.forEach(({ d, prev }, i) => {
-      const tr = document.createElement('tr');
-      if (i === 0) tr.classList.add('group-start');
-      tr.innerHTML = `
-        <td class="name-cell">${i === 0 ? song.name : ''}</td>
-        <td>${d.date}</td>
-        <td class="num">${fmt(d.streaming)}</td>
-        <td class="num">${prev ? (d.streaming - prev.streaming >= 0 ? '+' : '') + fmt(d.streaming - prev.streaming) : '–'}</td>
-        <td class="num">${fmt(d.user)}</td>
-        <td class="num">${prev ? (d.user - prev.user >= 0 ? '+' : '') + fmt(d.user - prev.user) : '–'}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  });
-
-  // ---- draw + responsive redraw ----
-  function redrawAll(){ chartRefs.forEach(fn => fn()); }
-  requestAnimationFrame(redrawAll);
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(redrawAll, 120);
-  });
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(redrawAll, 50));
+  const topSong = [...rows].sort((a, b) => (b.avg7 ?? -1) - (a.avg7 ?? -1))[0];
+  selectedId = topSong ? topSong.s.id : (songs[0] && songs[0].id);
+  sel.value = selectedId;
+  renderAll();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(renderAll, 50));
 </script>
+</body>
+</html>
