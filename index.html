@@ -5540,6 +5540,40 @@
   };
 
   // ---------- ② overall trend ----------
+  // Days a song joined the tracked set. Its plays enter the total from that
+  // day on, so the total steps up there even if nothing changed for the
+  // songs already tracked. Songs tracked from day one aren't events.
+  const additions = (() => {
+    const m = new Map();
+    songs.forEach(s => {
+      const d = s.daily[0] && s.daily[0].date;
+      if (d && d > firstPlay) { if (!m.has(d)) m.set(d, []); m.get(d).push(s.name); }
+    });
+    return [...m.entries()].map(([date, names]) => ({ date, names })).sort((a, b) => a.date < b.date ? -1 : 1);
+  })();
+  const bucketKeyOf = (period, d) => period === 'day' ? d : period === 'week' ? mondayOf(d) : d.slice(0, 7);
+  const addMarksPlugin = {
+    id: 'addMarks',
+    afterDatasetsDraw(chart, _a, o) {
+      if (!o || !o.marks || !o.marks.length) return;
+      const { ctx, chartArea: { top, bottom, left, right }, scales: { x } } = chart;
+      ctx.save();
+      o.marks.forEach(m => {
+        const px = Math.round(x.getPixelForValue(m.index)) + 0.5;
+        ctx.strokeStyle = o.color; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, bottom); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = "500 10.5px 'IBM Plex Sans KR', sans-serif";
+        const w = ctx.measureText(m.label).width;
+        let lx = px - w / 2; lx = Math.max(left, Math.min(lx, right - w));
+        ctx.fillStyle = o.bg; ctx.fillRect(lx - 3, top - 15, w + 6, 14);
+        ctx.fillStyle = o.text; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        ctx.fillText(m.label, lx, top - 8);
+      });
+      ctx.restore();
+    },
+  };
+
   const trendState = { period: 'day', metric: 's' };
   function renderTrend() {
     if (!chartOK || !hasData) return;
@@ -5556,10 +5590,16 @@
     }];
     if (period === 'day') datasets.push({ type: 'line', label: '7일 평균', data: rolling7(vals), order: 1, borderColor: t.line, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.3, spanGaps: false });
     const unit = metric === 's' ? '회' : '명';
+    const addedIn = new Map();
+    additions.forEach(a => { const k = bucketKeyOf(period, a.date); addedIn.set(k, (addedIn.get(k) || []).concat(a.names)); });
+    const marks = period === 'month' ? [] : bs.map((b, i) => addedIn.has(b.key) ? { index: i, label: `+${addedIn.get(b.key).length}곡 추가` } : null).filter(Boolean);
     mount('trendChart', {
       data: { labels: bs.map(b => bucketLabel(period, b)), datasets },
+      plugins: [addMarksPlugin],
       options: baseOptions(t, {
+        layout: { padding: { top: marks.length ? 20 : 6, right: 4 } },
         plugins: Object.assign(baseOptions(t).plugins, {
+          addMarks: { marks, color: t.muted, text: t.muted, bg: t.surface },
           tooltip: Object.assign(baseOptions(t).plugins.tooltip, {
             callbacks: {
               title: items => bucketTitle(period, bs[items[0].dataIndex]),
@@ -5570,6 +5610,8 @@
                 const lines = top.slice(0, 5).map(([n, v]) => `${n}  ${fmt(v)}`);
                 const rest = sum(top.slice(5).map(x => x[1]));
                 if (top.length > 5) lines.push(`그 외 ${top.length - 5}곡  ${fmt(rest)}`);
+                const added = addedIn.get(b.key);
+                if (added) lines.unshift(`${period === 'day' ? '이날' : period === 'week' ? '이 주' : '이 달'}부터 합계에 포함: ${added.join(', ')}`, '');
                 return lines;
               },
             },
@@ -5583,6 +5625,7 @@
       : '전체 곡 합계, 한 달 단위. 막대에 대면 하루 평균도 같이 보입니다.';
     const leg = [`<span class="k"><span class="sw" style="background:${t.accent}"></span>${metric === 's' ? '재생' : '신규 리스너'}</span>`];
     if (period === 'day') leg.push(`<span class="k"><span class="sw line" style="background:${t.line}"></span>7일 평균</span>`);
+    if (marks.length) leg.push(`<span class="k"><span style="display:inline-block;width:0;height:13px;border-left:1px dashed ${t.muted};margin:0 4px"></span>곡 추가 — 이날부터 새 곡이 합계에 포함돼 막대가 뛰어 보일 수 있어요 (막대에 대면 곡명 표시)</span>`);
     if (bs.some(b => b.partial)) leg.push(`<span class="k"><span class="sw partial"></span>일부 기간만 집계</span>`);
     document.getElementById('trendLegend').innerHTML = leg.join('');
   }
