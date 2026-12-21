@@ -7003,7 +7003,9 @@
     { key: 'cumU', label: '누적 리스너', get: r => r.cumU },
     { key: 'spark', label: '최근 30일', get: null },
   ];
-  let sortKey = 'avg7', sortDir = -1, selectedId = null;
+  // Default order: newest release first (no header highlighted). Clicking a header sorts by that column.
+  const releaseCol = { key: 'release', get: r => r.s.release || null };
+  let sortKey = 'release', sortDir = -1, selectedId = null;
   function drawSpark(canvas, vals) {
     const t = themeBits(), dpr = window.devicePixelRatio || 1;
     const w = 120, h = 28; canvas.width = w * dpr; canvas.height = h * dpr;
@@ -7022,7 +7024,7 @@
     head.innerHTML = cols.map(c => c.get
       ? `<th aria-sort="${c.key === sortKey ? (sortDir < 0 ? 'descending' : 'ascending') : 'none'}"><button type="button" data-k="${c.key}">${c.label}</button></th>`
       : `<th><span style="display:block;padding:0.65rem 0.8rem">${c.label}</span></th>`).join('');
-    const col = cols.find(c => c.key === sortKey);
+    const col = sortKey === 'release' ? releaseCol : cols.find(c => c.key === sortKey);
     const sorted = [...rows].sort((a, b) => {
       const va = col.get(a), vb = col.get(b);
       if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
