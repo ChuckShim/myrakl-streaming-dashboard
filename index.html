@@ -7132,7 +7132,8 @@
   const SLOTS = ['--c1', '--c2', '--c3', '--c4'];
   const launch = songs
     .filter(s => s.release && s.days.length && diffDays(s.release, s.days[0].date) <= 7)
-    .sort((a, b) => a.release < b.release ? 1 : -1)
+    // Same release date -> 0, so the stable sort keeps songs.json order (title track listed first).
+    .sort((a, b) => a.release === b.release ? 0 : (a.release < b.release ? 1 : -1))
     .slice(0, 4)
     .map((s, i) => ({ s, slot: SLOTS[i], pts: s.days.map(d => ({ day: diffDays(s.release, d.date), y: d.streaming })).filter(p => p.day >= 1) }));
   let launchRange = '30';
